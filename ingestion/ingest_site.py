@@ -153,7 +153,7 @@ def _index():
 def existing_ids(index, prefix: str | None = None) -> set[str]:
     ids = set()
     for page in index.list(prefix=prefix, namespace=NAMESPACE) if prefix else index.list(namespace=NAMESPACE):
-        ids.update(page)
+        ids.update(item.id for item in page)
     return ids
 
 

@@ -32,7 +32,7 @@ def main():
     for i in range(0, len(all_ids), 200):
         present |= set(index.fetch(ids=all_ids[i:i + 200], namespace=NAMESPACE).vectors.keys())
 
-    legacy = sum(1 for page in index.list(namespace=NAMESPACE) for v in page if not v.startswith(ID_PREFIX))
+    legacy = sum(1 for page in index.list(namespace=NAMESPACE) for v in page if not v.id.startswith(ID_PREFIX))
     missing = [(d, ids) for d, ids in expected.values() if not all(i in present for i in ids)]
 
     print(f"\nSite items: {len(docs)}   in twin: {len(docs) - len(missing)}   missing: {len(missing)}")
