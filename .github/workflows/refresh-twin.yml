@@ -1,0 +1,48 @@
+# Nightly refresh of the twin's blog knowledge from random-walk.blog.
+#
+# SWITCHED OFF until go-live. To switch on, in GitHub → Settings → Secrets and variables → Actions:
+#   Secrets:   OPENAI_API_KEY, PINECONE_API_KEY
+#   Variables: SITE_INGEST_ENABLED = true
+# Until that variable is "true", the scheduled run is skipped and a manual run is a dry run.
+
+name: Refresh twin from website
+
+on:
+  schedule:
+    - cron: "45 20 * * *"      # 02:15 IST every night
+  workflow_dispatch:
+    inputs:
+      purge_legacy:
+        description: "Also delete the old LinkedIn-export / folder blog vectors (go-live, once)"
+        type: boolean
+        default: false
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || vars.SITE_INGEST_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SITE_URL: https://random-walk.blog
+      SITE_INGEST_ENABLED: ${{ vars.SITE_INGEST_ENABLED }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+      PINECONE_INDEX: amit-twin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - name: Sync site into Pinecone
+        run: |
+          if [ "${{ inputs.purge_legacy }}" = "true" ]; then
+            python ingestion/ingest_site.py --purge-legacy
+          else
+            python ingestion/ingest_site.py
+          fi
+      - name: Check what the twin knows
+        if: env.SITE_INGEST_ENABLED == 'true'
+        run: python scripts/check_site_twin.py
