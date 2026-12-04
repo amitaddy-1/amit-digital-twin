@@ -116,12 +116,23 @@ def html_to_paragraphs(rendered: str) -> list[str]:
         alt = (img.get("alt") or "").strip()
         if len(alt) > 30:
             out.append(f"[Image: {alt}]")
+    label = ""                                   # short .rw-label text ("Specimen 004"), prefixed to the next element
     for el in soup.find_all(["p", "li", "blockquote", "h2", "h3", "h4", "figcaption", "pre"]):
         if el.find_parent(["blockquote", "li"]) and el.name in ("p",):
             continue                             # avoid duplicating text nested in quotes/lists
         text = re.sub(r"\s+", " ", el.get_text(" ", strip=True))
-        if len(text) > 30 and not SKIP_LINES.match(text):
+        if not text or SKIP_LINES.match(text):
+            continue
+        if "rw-label" in (el.get("class") or []) and len(text) <= 30:
+            label = f"{label} · {text}" if label else text
+            continue
+        if label:
+            text = f"{label}: {text}"
+        if len(text) > 30 or el.name in ("h2", "h3"):
             out.append(text)
+            label = ""
+    if label:
+        out.append(label)
     return out
 
 

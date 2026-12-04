@@ -112,6 +112,7 @@ def retrieve(query: str) -> list[dict]:
                 "chapter": match.metadata.get("chapter", ""),
                 "url": match.metadata.get("url", ""),
                 "type": match.metadata.get("type", "prose"),
+                "date": match.metadata.get("date", ""),
             })
 
     # Re-rank by score descending, keep top FINAL_TOP_K
@@ -124,6 +125,8 @@ def build_context_block(chunks: list[dict]) -> str:
     parts = []
     for i, chunk in enumerate(chunks, 1):
         label = _chunk_label(chunk)
+        if chunk.get("date"):
+            label += f" — dated {chunk['date']}"
         parts.append(f"[{i}] {label}\n{chunk['text'].strip()}")
     return "\n\n".join(parts)
 
